@@ -8,18 +8,16 @@
 #include <compare>
 #include <cstdint>
 
-using namespace std;
-
 namespace pos
 {
     class Money
     {
     public:
         constexpr Money() noexcept = default;
-        explicit Money(int64_t vnd);
-        static Money parse(string_view digits);
+        explicit Money(std::int64_t vnd);
+        static Money parse(std::string_view digits);
 
-        constexpr int64_t vnd() const noexcept { return vnd_; }
+        constexpr std::int64_t vnd() const noexcept { return vnd_; }
 
         Money percentFloor(int percent) const;
 
@@ -27,16 +25,16 @@ namespace pos
         Money &operator-=(Money rhs);
         friend Money operator+(Money a, Money b) { return a += b; }
         friend Money operator-(Money a, Money b) { return a -= b; }
-        friend Money operator*(Money a, int64_t factor) { return a.multiply(factor); }
-        friend Money operator*(int64_t factor, Money a) { return a.multiply(factor); }
+        friend Money operator*(Money a, std::int64_t factor) { return a.multiply(factor); }
+        friend Money operator*(std::int64_t factor, Money a) { return a.multiply(factor); }
 
-        auto operator<=>(const Money &) const = default;
+        auto operator<=>(const Money&) const = default;
 
-        string toString() const;
+        std::string toString() const;
 
     private:
-        Money multiply(int64_t factor) const;
-        int64_t vnd_ = 0;
+        Money multiply(std::int64_t factor) const;
+        std::int64_t vnd_ = 0;
     };
-    ostream &operator<<(ostream &os, const Money &money);
+    std::ostream &operator<<(std::ostream& os, const Money& money);
 }
