@@ -1,0 +1,18 @@
+# Dữ liệu MẪU: tồn kho ban đầu. Cố ý để "ga" thấp để demo lỗi thiếu nguyên liệu.
+name,quantity
+banh pho,20
+thit bo,15
+bun,20
+thit heo,15
+com,20
+hai san,8
+ga,3
+banh trang,30
+tom,10
+nem,40
+tra,100
+ca phe,30
+sua,30
+cam,12
+bia,24
+bo,6
