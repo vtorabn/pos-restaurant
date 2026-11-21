@@ -11,7 +11,6 @@
 #include "test_utils.hpp"
 
 using namespace pos;
-
 namespace {
 // Lớp con "thăm dò": đếm số đối tượng còn sống để chứng minh hàm hủy ảo hoạt động.
 struct Probe final : MenuItem {
