@@ -1,0 +1,3 @@
+type,id,name,price,attr1,attr2,ingredients
+FOOD,F01,Pho,55000,0,8,bun:1
+FOOD,F01,Pho trung,50000,0,8,bun:1

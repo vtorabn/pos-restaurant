@@ -1,4 +1,4 @@
-# Dữ liệu MẪU (do nhóm/AI tạo cho demo, không phải thực đơn thật).
+# Dữ liệu MẪU (do nhóm tạo cho demo, không phải thực đơn thật).
 # FOOD : attr1 = độ cay 0..3, attr2 = phút chế biến.   DRINK: attr1 = cỡ S/M/L (phụ phí M +5.000, L +10.000).
 # COMBO: price để trống, attr1 = % giảm 0..50, attr2 = mã các món thành phần ngăn cách bằng ';'.
 # ingredients = ten:so_luong;ten:so_luong (cho 1 phần).
