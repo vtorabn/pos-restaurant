@@ -1,65 +1,69 @@
 #include "StringUtil.h"
 
-#include <algorithm>
-#include <cctype>
-#include <charconv>
-#include <cstdio>
+#include <iomanip>
+#include <sstream>
 
 #include "Exceptions.h"
 
-namespace pos::util {
+static bool isSpace(char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
 
-std::string trim(std::string_view text) {
-    const auto isSpace = [](unsigned char c) { return std::isspace(c) != 0; };
-    while (!text.empty() && isSpace(static_cast<unsigned char>(text.front()))) text.remove_prefix(1);
-    while (!text.empty() && isSpace(static_cast<unsigned char>(text.back()))) text.remove_suffix(1);
-    return std::string(text);
+std::string trim(const std::string& text) {
+    std::size_t begin = 0;
+    std::size_t end = text.size();
+    while (begin < end && isSpace(text[begin])) ++begin;
+    while (end > begin && isSpace(text[end - 1])) --end;
+    return text.substr(begin, end - begin);
 }
 
-std::vector<std::string> split(std::string_view text, char separator) {
+std::vector<std::string> split(const std::string& text, char separator) {
     std::vector<std::string> parts;
-    std::size_t start = 0;
-    while (true) {
-        const std::size_t pos = text.find(separator, start);
-        if (pos == std::string_view::npos) {
-            parts.emplace_back(text.substr(start));
-            break;
+    std::string current;
+    for (char c : text) {
+        if (c == separator) {
+            parts.push_back(current);
+            current.clear();
+        } else {
+            current += c;
         }
-        parts.emplace_back(text.substr(start, pos - start));
-        start = pos + 1;
     }
+    parts.push_back(current);  // phần cuối (có thể rỗng)
     return parts;
 }
 
-std::string toLowerAscii(std::string_view text) {
-    std::string result(text);
-    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) {
-        return (c < 128) ? static_cast<char>(std::tolower(c)) : static_cast<char>(c);
-    });
+std::string toLower(const std::string& text) {
+    std::string result = text;
+    for (char& c : result) {
+        if (c >= 'A' && c <= 'Z') c = c - 'A' + 'a';
+    }
     return result;
 }
 
-bool containsIgnoreCase(std::string_view haystack, std::string_view needle) {
-    return toLowerAscii(haystack).find(toLowerAscii(needle)) != std::string::npos;
+bool containsIgnoreCase(const std::string& haystack, const std::string& needle) {
+    return toLower(haystack).find(toLower(needle)) != std::string::npos;
 }
 
-std::int64_t parseInt(std::string_view text, std::string_view fieldName) {
-    const std::string trimmed = trim(text);
-    std::int64_t value = 0;
-    const char* first = trimmed.data();
-    const char* last = first + trimmed.size();
-    const auto [ptr, ec] = std::from_chars(first, last, value);
-    if (trimmed.empty() || ec != std::errc{} || ptr != last) {
-        throw InvalidDataException("truong '" + std::string(fieldName) + "' phai la so nguyen, nhan '" +
-                                   trimmed + "'");
+long long parseLong(const std::string& text, const std::string& fieldName) {
+    const std::string t = trim(text);
+    std::istringstream in(t);
+    long long value = 0;
+    char extra = 0;
+    // đọc được số, và phía sau không còn ký tự thừa
+    if (t.empty() || !(in >> value) || (in >> extra)) {
+        throw InvalidDataException("trường '" + fieldName + "' phải là số nguyên, nhận '" + t + "'");
+    }
+    return value;
+}
+
+int parseInt(const std::string& text, const std::string& fieldName) {
+    const long long value = parseLong(text, fieldName);
+    if (value < -1000000000 || value > 1000000000) {
+        throw InvalidDataException("trường '" + fieldName + "' ngoài miền cho phép");
     }
     return value;
 }
 
 std::string padded(const std::string& prefix, int number, int width) {
-    char buffer[32];
-    std::snprintf(buffer, sizeof buffer, "%0*d", width, number);
-    return prefix + buffer;
+    std::ostringstream os;
+    os << prefix << std::setfill('0') << std::setw(width) << number;
+    return os.str();
 }
-
-}  // namespace pos::util

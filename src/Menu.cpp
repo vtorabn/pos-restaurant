@@ -5,24 +5,19 @@
 #include "Exceptions.h"
 #include "StringUtil.h"
 
-namespace pos {
-
 const MenuItem& Menu::add(std::unique_ptr<MenuItem> item) {
     if (!item) throw InvalidDataException("không thể thêm món rỗng vào thực đơn");
-    if (index_.contains(item->id())) throw DuplicateEntryException("mã món", item->id());
+    if (index_.contains(item->id())) throw InvalidDataException("trùng mã món: " + item->id());
+    const MenuItem* raw = item.get();
     items_.push_back(std::move(item));
-    try {
-        index_.emplace(items_.back()->id(), items_.back().get());
-    } catch (...) {
-        items_.pop_back();  // hoàn tác để Menu không bị lệch giữa vector và index
-        throw;
-    }
-    return *items_.back();
+    index_[raw->id()] = raw;
+    return *raw;
 }
 
-const MenuItem* Menu::find(const std::string& id) const noexcept {
+const MenuItem* Menu::find(const std::string& id) const {
     const auto it = index_.find(id);
-    return it == index_.end() ? nullptr : it->second;
+    if (it == index_.end()) return nullptr;
+    return it->second;
 }
 
 const MenuItem& Menu::get(const std::string& id) const {
@@ -31,8 +26,8 @@ const MenuItem& Menu::get(const std::string& id) const {
     return *item;
 }
 
-std::vector<const MenuItem*> Menu::searchByName(std::string_view text) const {
-    return collectIf([&](const MenuItem& item) { return util::containsIgnoreCase(item.name(), text); });
+std::vector<const MenuItem*> Menu::searchByName(const std::string& text) const {
+    return collectIf([&](const MenuItem& item) { return containsIgnoreCase(item.name(), text); });
 }
 
 std::vector<const MenuItem*> Menu::filterByKind(ItemKind kind) const {
@@ -48,21 +43,19 @@ std::vector<const MenuItem*> Menu::filterByPriceRange(Money low, Money high) con
 }
 
 std::vector<const MenuItem*> Menu::sortedByPrice(bool ascending) const {
-    auto result = collectIf([](const MenuItem&) { return true; });
-    std::stable_sort(result.begin(), result.end(), [ascending](const MenuItem* a, const MenuItem* b) {
+    auto result = collectIf([](const MenuItem&) { return true; });  // lấy tất cả
+    std::sort(result.begin(), result.end(), [ascending](const MenuItem* a, const MenuItem* b) {
         if (a->price() != b->price()) return ascending ? a->price() < b->price() : a->price() > b->price();
-        return a->id() < b->id();
+        return a->id() < b->id();  // cùng giá: theo mã để thứ tự luôn xác định
     });
     return result;
 }
 
 std::vector<const MenuItem*> Menu::sortedByName() const {
     auto result = collectIf([](const MenuItem&) { return true; });
-    std::stable_sort(result.begin(), result.end(), [](const MenuItem* a, const MenuItem* b) {
+    std::sort(result.begin(), result.end(), [](const MenuItem* a, const MenuItem* b) {
         if (a->name() != b->name()) return a->name() < b->name();
         return a->id() < b->id();
     });
     return result;
 }
-
-}  // namespace pos

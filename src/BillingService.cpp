@@ -2,26 +2,22 @@
 
 #include "Exceptions.h"
 
-namespace pos {
-
-Bill BillingService::createBill(const Order& order, const IPromotion* promotion, const std::string& billId,
-                                const std::string& timestamp) const {
+Bill BillingService::createBill(const Order& order, const IPromotion* promotion, const std::string& billId) const {
     if (order.empty()) throw InvalidOrderException("order rỗng, không thể lập hóa đơn");
     std::vector<BillLine> lines;
-    lines.reserve(order.lines().size());
     for (const OrderLine& l : order.lines()) {
-        lines.emplace_back(l.itemId(), l.item().name(), l.quantity(), l.unitPrice());
+        std::string itemName = l.item().name();
+        if (!l.option().empty()) itemName += " (cỡ " + l.option() + ")";
+        lines.push_back(BillLine(l.itemId(), itemName, l.quantity(), l.unitPrice()));
     }
     Money discount;
     std::string code;
     if (promotion != nullptr) {
-        discount = promotion->discount(order);
+        discount = promotion->discount(order);  // gọi ảo: mỗi loại khuyến mãi tự tính theo cách của nó
         code = promotion->code();
         if (discount > order.subtotal()) {
             throw InvalidPromotionException("khuyến mãi " + code + " giảm vượt tạm tính (vi phạm hợp đồng IPromotion)");
         }
     }
-    return Bill(billId, timestamp, order.id(), order.tableIds(), std::move(lines), std::move(code), discount);
+    return Bill(billId, order.id(), order.tableIds(), lines, code, discount);
 }
-
-}  

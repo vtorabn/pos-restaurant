@@ -5,8 +5,6 @@
 #include "OrderService.h"
 #include "Staff.h"
 
-namespace pos {
-
 // Lệnh console cho bếp (UC3): gửi bếp, xem/lấy phiếu của đầu bếp, xem tồn kho.
 class KitchenCommands {
 public:
@@ -20,5 +18,3 @@ private:
     Chef& chef_;
     const Inventory& inventory_;
 };
-
-}  // namespace pos

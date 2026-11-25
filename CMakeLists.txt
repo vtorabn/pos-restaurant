@@ -5,55 +5,32 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
-  set(CMAKE_BUILD_TYPE Debug)
-endif()
+file(GLOB CORE_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp")
+list(FILTER CORE_SOURCES EXCLUDE REGEX ".*/main\\.cpp$")
 
-option(ENABLE_SANITIZERS "Enable AddressSanitizer + UndefinedBehaviorSanitizer (GCC/Clang only)" OFF)
-
-if(MSVC)
-  # MSVC needs different warning switches; /utf-8 keeps Vietnamese source literals portable.
-  add_compile_options(/W4 /permissive- /utf-8)
-else()
-  add_compile_options(-Wall -Wextra)
-endif()
-
-if(ENABLE_SANITIZERS)
-  if(MSVC)
-    message(FATAL_ERROR "ENABLE_SANITIZERS uses GCC/Clang flags; disable it with MSVC or use a GCC/Clang toolchain.")
-  endif()
-  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
-  add_link_options(-fsanitize=address,undefined)
-endif()
-
-add_library(pos_core STATIC)
-file(GLOB_RECURSE POS_CORE_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp")
-list(FILTER POS_CORE_SOURCES EXCLUDE REGEX ".*/main\\.cpp$")
-target_sources(pos_core PRIVATE ${POS_CORE_SOURCES})
+add_library(pos_core STATIC ${CORE_SOURCES})
 target_include_directories(pos_core PUBLIC "${CMAKE_SOURCE_DIR}/include")
+target_compile_options(pos_core PUBLIC -Wall -Wextra)
 
 add_executable(pos_app src/main.cpp)
 target_link_libraries(pos_app PRIVATE pos_core)
 
 enable_testing()
-file(GLOB POS_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/tests/test_*.cpp")
-foreach(test_src ${POS_TEST_SOURCES})
-  get_filename_component(test_name ${test_src} NAME_WE)
-  add_executable(${test_name} ${test_src})
-  target_link_libraries(${test_name} PRIVATE pos_core)
-  
-  # The suite uses assert(); keep it enabled even in Release configurations.
-  if(MSVC)
-    target_compile_options(${test_name} PRIVATE /UNDEBUG)
-  else()
-    target_compile_options(${test_name} PRIVATE -UNDEBUG)
-  endif()
-  
-  target_compile_definitions(${test_name} PRIVATE
-    POS_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
-    POS_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/data")
-    
-  add_test(NAME ${test_name} COMMAND ${test_name})
-  # Đặt thư mục làm việc của test luôn trỏ về gốc dự án để đọc các file CSV tương đối
-  set_tests_properties(${test_name} PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+# Dùng chung phần hỗ trợ test, chỉ biên dịch một lần cho toàn bộ 19 chương trình.
+add_library(pos_test_support STATIC tests/test_utils.cpp)
+target_include_directories(pos_test_support PUBLIC
+    "${CMAKE_SOURCE_DIR}/include"
+    "${CMAKE_SOURCE_DIR}/tests"
+)
+target_link_libraries(pos_test_support PUBLIC pos_core)
+
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/tests/test_*.cpp")
+list(FILTER TEST_SOURCES EXCLUDE REGEX ".*/test_utils\\.cpp$")
+foreach(TEST_SOURCE ${TEST_SOURCES})
+    get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
+    add_executable(${TEST_NAME} ${TEST_SOURCE})
+    target_link_libraries(${TEST_NAME} PRIVATE pos_test_support)
+    add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
+    set_tests_properties(${TEST_NAME} PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endforeach()

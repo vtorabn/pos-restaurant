@@ -1,40 +1,32 @@
 #pragma once
-// Money: Lưu số nguyên, không lưu double vì tiền VN nguyên
-// Giá trị >= 0, âm sẽ bị từ chối (ném ngoại lệ domain_error)
-// Khi tính % (Ví dụ tax hoặc giảm giá) sẽ làm tròn đến 1 VND
+// Money: value type tiền VND, lưu bằng số nguyên (không dùng số thực để tránh sai số) - Bài 4.
+// Bất biến: giá trị luôn >= 0. Phép trừ ra số âm bị từ chối (std::invalid_argument).
+// Quy tắc làm tròn: phần trăm luôn làm tròn XUỐNG tới 1 VND (percentFloor).
+#include <iostream>
 #include <string>
-#include <string_view>
-#include <iosfwd>
-#include <compare>
-#include <cstdint>
 
-namespace pos
-{
-    class Money
-    {
-    public:
-        constexpr Money() noexcept = default;
-        explicit Money(std::int64_t vnd);
-        static Money parse(std::string_view digits);
+class Money {
+public:
+    Money() = default;
+    explicit Money(long long vnd);        // vnd < 0 -> std::invalid_argument
 
-        constexpr std::int64_t vnd() const noexcept { return vnd_; }
+    long long vnd() const { return vnd_; }
+    Money percentFloor(int percent) const;  // floor(vnd * percent / 100), 0 <= percent <= 100
 
-        Money percentFloor(int percent) const;
+    Money& operator+=(const Money& rhs);
+    Money& operator-=(const Money& rhs);    // kết quả âm -> std::invalid_argument
+    friend Money operator+(Money a, const Money& b) { a += b; return a; }
+    friend Money operator-(Money a, const Money& b) { a -= b; return a; }
+    friend Money operator*(const Money& a, int factor);
+    friend Money operator*(int factor, const Money& a) { return a * factor; }
 
-        Money &operator+=(Money rhs);
-        Money &operator-=(Money rhs);
-        friend Money operator+(Money a, Money b) { return a += b; }
-        friend Money operator-(Money a, Money b) { return a -= b; }
-        friend Money operator*(Money a, std::int64_t factor) { return a.multiply(factor); }
-        friend Money operator*(std::int64_t factor, Money a) { return a.multiply(factor); }
+    bool operator==(const Money&) const = default;
+    auto operator<=>(const Money&) const = default;  // sinh ra <, <=, >, >=
 
-        auto operator<=>(const Money&) const = default;
+    std::string toString() const;           // "55.000 VND"
 
-        std::string toString() const;
+private:
+    long long vnd_ = 0;
+};
 
-    private:
-        Money multiply(std::int64_t factor) const;
-        std::int64_t vnd_ = 0;
-    };
-    std::ostream &operator<<(std::ostream& os, const Money& money);
-}
+std::ostream& operator<<(std::ostream& os, const Money& money);

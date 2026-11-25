@@ -1,17 +1,15 @@
 #pragma once
-// Strategy: mỗi chính sách khuyến mãi là một lớp con của IPromotion.
+// Strategy (Bài 10): mỗi chính sách khuyến mãi là một lớp con của IPromotion.
 // HỢP ĐỒNG (LSP): 0 <= discount(order) <= order.subtotal(); hàm không đổi order (const).
 #include <string>
 
 #include "Money.h"
 #include "Order.h"
 
-namespace pos {
-
 class IPromotion {
 public:
     virtual ~IPromotion() = default;
-    virtual const std::string& code() const noexcept = 0;
+    virtual const std::string& code() const = 0;
     virtual std::string describe() const = 0;
     virtual Money discount(const Order& order) const = 0;
 };
@@ -20,7 +18,7 @@ public:
 class PercentPromotion final : public IPromotion {
 public:
     PercentPromotion(std::string code, int percent);
-    const std::string& code() const noexcept override { return code_; }
+    const std::string& code() const override { return code_; }
     std::string describe() const override;
     Money discount(const Order& order) const override;
 
@@ -33,7 +31,7 @@ private:
 class FixedAmountPromotion final : public IPromotion {
 public:
     FixedAmountPromotion(std::string code, Money amount, Money minSpend);
-    const std::string& code() const noexcept override { return code_; }
+    const std::string& code() const override { return code_; }
     std::string describe() const override;
     Money discount(const Order& order) const override;
 
@@ -47,7 +45,7 @@ private:
 class BuyNGetOnePromotion final : public IPromotion {
 public:
     BuyNGetOnePromotion(std::string code, std::string itemId, int buyCount);  // buyCount trong [1,10]
-    const std::string& code() const noexcept override { return code_; }
+    const std::string& code() const override { return code_; }
     std::string describe() const override;
     Money discount(const Order& order) const override;
 
@@ -56,5 +54,3 @@ private:
     std::string itemId_;
     int buyCount_;
 };
-
-}  // namespace pos

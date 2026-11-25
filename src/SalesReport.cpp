@@ -1,23 +1,22 @@
 #include "SalesReport.h"
 
 #include <algorithm>
+#include <map>
 #include <numeric>
-#include <unordered_map>
-
-namespace pos {
 
 Money SalesReport::totalRevenue() const {
-    return std::accumulate(bills_.begin(), bills_.end(), Money{},
+    return std::accumulate(bills_.begin(), bills_.end(), Money(),
                            [](Money acc, const Bill& b) { return acc + b.total(); });
 }
 
 Money SalesReport::totalDiscount() const {
-    return std::accumulate(bills_.begin(), bills_.end(), Money{},
+    return std::accumulate(bills_.begin(), bills_.end(), Money(),
                            [](Money acc, const Bill& b) { return acc + b.discount(); });
 }
 
 std::vector<SalesReport::ItemSales> SalesReport::topItems(std::size_t n) const {
-    std::unordered_map<std::string, ItemSales> byItem;
+    // Bước 1: cộng dồn số lượng và doanh thu theo mã món
+    std::map<std::string, ItemSales> byItem;
     for (const Bill& bill : bills_) {
         for (const BillLine& line : bill.lines()) {
             ItemSales& s = byItem[line.itemId()];
@@ -27,18 +26,13 @@ std::vector<SalesReport::ItemSales> SalesReport::topItems(std::size_t n) const {
             s.revenue += line.total();
         }
     }
+    // Bước 2: chuyển sang vector rồi sắp xếp giảm dần theo số lượng
     std::vector<ItemSales> sales;
-    sales.reserve(byItem.size());
-    for (auto& [id, s] : byItem) sales.push_back(std::move(s));
-
-    const std::size_t count = std::min(n, sales.size());
-    std::partial_sort(sales.begin(), sales.begin() + static_cast<std::ptrdiff_t>(count), sales.end(),
-                      [](const ItemSales& a, const ItemSales& b) {
-                          if (a.quantity != b.quantity) return a.quantity > b.quantity;
-                          return a.itemId < b.itemId;
-                      });
-    sales.resize(count);
+    for (const auto& [id, s] : byItem) sales.push_back(s);
+    std::sort(sales.begin(), sales.end(), [](const ItemSales& a, const ItemSales& b) {
+        if (a.quantity != b.quantity) return a.quantity > b.quantity;
+        return a.itemId < b.itemId;
+    });
+    if (sales.size() > n) sales.resize(n);  // chỉ giữ n món đầu
     return sales;
 }
-
-}  // namespace pos

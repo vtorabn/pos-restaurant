@@ -4,8 +4,6 @@
 
 #include "Exceptions.h"
 
-namespace pos {
-
 KitchenTicket::KitchenTicket(std::string id, std::string orderId, std::vector<std::string> tableIds,
                              std::vector<TicketLine> lines)
     : id_(std::move(id)), orderId_(std::move(orderId)), tableIds_(std::move(tableIds)), lines_(std::move(lines)) {
@@ -20,5 +18,3 @@ std::string KitchenTicket::toString() const {
     for (const auto& l : lines_) os << " " << l.itemName << " x" << l.quantity << ";";
     return os.str();
 }
-
-}  // namespace pos
