@@ -1,4 +1,4 @@
-// Điểm vào chương trình console. Cách dùng: xem README.md hoặc `pos_app --help`.
+// Điểm vào chương trình console. Người dùng thao tác trực tiếp qua menu số.
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -6,57 +6,38 @@
 #include "Exceptions.h"
 #include "PosApp.h"
 
-namespace {
-
-void printUsage() {
-    std::cout << "Cách dùng: pos_app [--data-dir DIR] [--out-dir DIR] [--script FILE]\n"
-                 "                   [--fixed-time \"YYYY-MM-DD HH:MM:SS\"] [--resume]\n"
-                 "  --script FILE   chạy các lệnh trong FILE (chế độ demo, in lại từng lệnh)\n"
-                 "  --resume        nạp tồn kho từ OUT/inventory_state.csv nếu có\n";
-}
-
-}  // namespace
-
-int main(int argc, char** argv) {
-    pos::PosConfig config;
-    std::string scriptPath;
+int main(int argc, char* argv[]) {
     try {
-        for (int i = 1; i < argc; ++i) {
-            const std::string arg = argv[i];
-            const auto needValue = [&]() -> std::string {
-                if (i + 1 >= argc) throw pos::InvalidDataException("thiếu giá trị cho " + arg);
-                return argv[++i];
-            };
-            if (arg == "--data-dir")
-                config.dataDir = needValue();
-            else if (arg == "--out-dir")
-                config.outDir = needValue();
-            else if (arg == "--script")
-                scriptPath = needValue();
-            else if (arg == "--fixed-time")
-                config.fixedTimestamp = needValue();
-            else if (arg == "--resume")
-                config.resumeInventory = true;
-            else if (arg == "--help" || arg == "-h") {
-                printUsage();
-                return 0;
-            } else
-                throw pos::InvalidDataException("tham số lạ: " + arg);
+        PosConfig config;  // mặc định: đọc data/, ghi output/
+        const bool demoMode = argc == 2 && std::string(argv[1]) == "--demo";
+        if (demoMode) config.outDir = "output/demo";  // demo có dữ liệu riêng, không đụng hóa đơn thật
+
+        PosApp app(config, std::cout);
+        app.load();
+
+        // Chế độ demo tự động được gọi riêng bởi `make demo` hoặc `--demo`.
+        if (demoMode) {
+            std::ifstream script(config.dataDir + "/demo_script.txt");
+            if (!script) {
+                throw DataFileException(config.dataDir + "/demo_script.txt", 0,
+                                        "không mở được kịch bản demo menu số");
+            }
+            app.runMenu(script, true);
+            return 0;
+        }
+        if (argc > 1) {
+            std::cerr << "Cách dùng: ./build/pos_app [--demo]\n";
+            return 2;
         }
 
-        pos::PosApp app(config, std::cout);
-        app.load();
-        if (!scriptPath.empty()) {
-            std::ifstream script(scriptPath);
-            if (!script) throw pos::DataFileException(scriptPath, 0, "không mở được file kịch bản");
-            return app.run(script, pos::PosApp::InputMode::Script);
-        }
-        return app.run(std::cin, pos::PosApp::InputMode::Interactive);
-    } catch (const pos::PosException& e) {
-        std::cerr << "Lỗi: " << e.what() << '\n';
+        // Khi chạy bình thường, mở thẳng menu chính gồm 6 nhóm chức năng.
+        app.runMenu(std::cin);
+    } catch (const PosException&) {
+        std::cerr << "Không thể khởi động POS. Vui lòng kiểm tra thư mục data/ và output/.\n";
         return 1;
-    } catch (const std::exception& e) {
-        std::cerr << "Lỗi hệ thống: " << e.what() << '\n';
+    } catch (const std::exception&) {
+        std::cerr << "Đã xảy ra lỗi khi khởi động chương trình. Vui lòng kiểm tra cấu hình.\n";
         return 1;
     }
+    return 0;
 }

@@ -5,8 +5,6 @@
 #include "Exceptions.h"
 #include "StringUtil.h"
 
-namespace pos {
-
 std::string toString(TableStatus status) {
     switch (status) {
         case TableStatus::Free: return "Trống";
@@ -17,7 +15,7 @@ std::string toString(TableStatus status) {
 }
 
 Table::Table(std::string id, int seats) : id_(std::move(id)), seats_(seats) {
-    if (util::trim(id_).empty()) throw InvalidDataException("mã bàn rỗng");
+    if (trim(id_).empty()) throw InvalidDataException("mã bàn rỗng");
     if (seats_ < 1 || seats_ > 20) throw InvalidDataException("số chỗ của bàn " + id_ + " phải trong [1,20]");
 }
 
@@ -38,38 +36,30 @@ void Table::markMerged() {
     status_ = TableStatus::Merged;
 }
 
-Table& TableManager::add(Table table) {
-    const std::string id = table.id();
-    const auto [it, inserted] = tables_.emplace(id, std::move(table));
-    if (!inserted) throw DuplicateEntryException("mã bàn", id);
-    return it->second;
+Table& TableManager::add(const Table& table) {
+    if (tables_.contains(table.id())) throw InvalidDataException("trùng mã bàn: " + table.id());
+    tables_.insert({table.id(), table});
+    return tables_.at(table.id());
 }
 
 Table& TableManager::get(const std::string& id) {
-    const auto it = tables_.find(id);
-    if (it == tables_.end()) throw NotFoundException("bàn", id);
-    return it->second;
+    if (!tables_.contains(id)) throw NotFoundException("bàn", id);
+    return tables_.at(id);
 }
 
 const Table& TableManager::get(const std::string& id) const {
-    const auto it = tables_.find(id);
-    if (it == tables_.end()) throw NotFoundException("bàn", id);
-    return it->second;
+    if (!tables_.contains(id)) throw NotFoundException("bàn", id);
+    return tables_.at(id);
 }
 
 std::vector<const Table*> TableManager::findFreeTables(int minSeats) const {
-    std::vector<const Table*> all;
-    all.reserve(tables_.size());
-    for (const auto& [id, table] : tables_) all.push_back(&table);
     std::vector<const Table*> result;
-    std::copy_if(all.begin(), all.end(), std::back_inserter(result), [minSeats](const Table* t) {
-        return t->status() == TableStatus::Free && t->seats() >= minSeats;
-    });
+    for (const auto& [id, table] : tables_) {
+        if (table.status() == TableStatus::Free && table.seats() >= minSeats) result.push_back(&table);
+    }
     std::sort(result.begin(), result.end(), [](const Table* a, const Table* b) {
         if (a->seats() != b->seats()) return a->seats() < b->seats();
         return a->id() < b->id();
     });
     return result;
 }
-
-}  // namespace pos

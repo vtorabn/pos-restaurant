@@ -1,76 +1,18 @@
-# Prerequisites
+build/
+build-*/
+__pycache__/
+*.o
 *.d
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+# file sinh ra khi chạy test / demo
+tests/tmp/*
+!tests/tmp/.gitkeep
+output/*
+!output/.gitkeep
 
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
-build/
-Build/
-build-*/
-
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
-# Temporary files
-*.tmp
-*.log
-*.bak
-*.swp
-
-# vcpkg
-vcpkg_installed/
-
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
-
-# Du an POS - Bo sung
-build/
-logs/
-data/bills.csv
-.vscode/
-.idea/
-.vs/
+# Trạng thái phiên POS tạo khi chạy chương trình
+output/inventory_state.csv
+output/session_state.csv
+output/kitchen_log.txt
+output/bills.csv
+output/demo/

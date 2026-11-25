@@ -1,22 +1,16 @@
 #pragma once
-#include <cstdint>
+// Hàm tiện ích xử lý chuỗi (Bài 8: istringstream, iomanip).
 #include <string>
-#include <string_view>
 #include <vector>
 
-namespace pos::util {
+std::string trim(const std::string& text);                               // bỏ khoảng trắng hai đầu
+std::vector<std::string> split(const std::string& text, char separator);  // giữ cả trường rỗng: "a,,b" -> 3 phần tử
+std::string toLower(const std::string& text);                             // chỉ đổi chữ ASCII A-Z
+bool containsIgnoreCase(const std::string& haystack, const std::string& needle);
 
-// Hàm cắt các ký tự trống thừa
-std::string trim(std::string_view text);
+// Đọc số nguyên; sai định dạng hoặc ngoài miền -> InvalidDataException (kèm tên trường).
+long long parseLong(const std::string& text, const std::string& fieldName);
+int parseInt(const std::string& text, const std::string& fieldName);      // |giá trị| <= 1 tỷ
 
-// Tách theo ký tự, giữ cả rỗng( "a,,b" -> 3 phần tử)
-std::vector<std::string> split(std::string_view text, char seperator);
-std::string toLowerAscii(std::string_view text);
-// Tìm chuỗi con không phân biệt upper/lower case
-bool containsIgnoreCase(std::string_view haystack, std::string_view needle);
-// Đọc số nguyên có dấu; ném InvalidDataException kèm tên nếu sai
-std::int64_t parseInt(std::string_view text, std::string_view fieldName);
-// Số thứ tự có đệm 0: padded("B", 7, 4) >"B0007"
+// Số thứ tự có đệm 0: padded("B", 7, 4) -> "B0007".
 std::string padded(const std::string& prefix, int number, int width);
-
-}  // namespace pos::util

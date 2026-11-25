@@ -1,2 +1,2 @@
-billId,timestamp,orderId,tables,promo,discount,itemId,itemName,quantity,unitPrice
-B1,t,O1,T01,X,999999,F01,Pho,1,55000
+billId,orderId,tables,promo,discount,itemId,itemName,quantity,unitPrice
+B1,O1,T01,X,999999,F01,Pho,1,55000
