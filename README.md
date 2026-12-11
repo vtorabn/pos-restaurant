@@ -1,67 +1,101 @@
-# Đồ án OOP C++ — Quản lý Nhà hàng / POS (Nhóm 3)
+# Đồ án OOP C++ – Quản lý Nhà hàng / POS (chủ đề 7)
 
-Chương trình console mô phỏng POS nhà hàng: thực đơn, bàn, order, gửi bếp, gộp/tách bàn, thanh toán với khuyến mãi,
-lưu/đọc CSV và báo cáo doanh thu.
+Chương trình quản lý nhà hàng chạy trên console. Người dùng chọn chức năng bằng menu số. Dự án sử dụng C++17 và STL, không cần cài thêm thư viện ngoài.
 
-> Dữ liệu trong `data/` và `tests/data/` là dữ liệu MẪU do nhóm tạo để demo/kiểm thử.
+## Build và chạy
 
-## 1. Môi trường
-- C++20 (`-std=c++20 -Wall -Wextra`), đã kiểm chứng trong môi trường hiện tại với g++ 14.2.0 và CMake 3.31.6.
-- Đã kiểm chứng cả GNU Make và CMake; build Make không có cảnh báo trong lượt kiểm tra cuối.
+Yêu cầu: CMake 3.12 trở lên và trình biên dịch có hỗ trợ C++17.
 
-## 2. Build, test, chạy (chạy từ thư mục gốc dự án)
+**Linux / Ubuntu / WSL2** – mở terminal tại thư mục `OOP_POS`:
+
 ```bash
-make -j4        # build build/pos_app và 19 chương trình test riêng
-make test       # chạy lần lượt 19 bộ test (236 kiểm tra)
-make demo       # chạy demo trong output/demo, không xóa bills.csv thật
-./build/pos_app # mở trực tiếp menu chính gồm 6 nhóm chức năng và 0 để thoát
-make clean
+cmake -S . -B build
+cmake --build build -j4
+./build/pos_app
 ```
-Thư mục `output/` phải tồn tại (đã có sẵn kèm file `.gitkeep`); chương trình ghi vào đó
-`bills.csv`, `kitchen_log.txt`, `inventory_state.csv`, `session_state.csv`. Khi khởi động,
-chương trình tự nạp `inventory_state.csv` và phiên bàn/order đang mở nếu có. Demo dùng riêng
-`output/demo/`, không xóa hoặc sửa `output/bills.csv` của người dùng.
-Với CMake (dùng thư mục build riêng để không đè lên thư mục của Make):
+
+Chạy kiểm thử:
+
 ```bash
-cmake -S . -B build-cmake -DCMAKE_BUILD_TYPE=Debug
-cmake --build build-cmake -j4
-ctest --test-dir build-cmake --output-on-failure
-./build-cmake/pos_app
+cd build
+ctest --output-on-failure
 ```
 
-## 3. Giao diện menu dành cho người dùng
-Khi chạy `./build/pos_app`, chương trình mở trực tiếp menu chính gồm 6 nhóm chức năng. Người dùng chọn bằng số, sau đó chương trình hỏi mã bàn, mã món, số lượng hoặc thông tin cần thiết; không cần tự gõ tên lệnh. Chọn `0` trong menu con để quay lại menu chính; chọn `0` ở menu chính để lưu dữ liệu và thoát. Chạy demo tự động riêng bằng `make demo`.
+**Windows (PowerShell, Visual Studio)**:
 
-Menu chính được tổ chức thành **6 nhóm chức năng và 0 để thoát**:
-1. **Quản lý bàn và gọi món:** xem/tìm bàn, mở bàn, thêm/xóa món, xem order, gộp và tách bàn.
-2. **Quản lý thực đơn:** xem món, tìm kiếm, lọc theo loại/giá và sắp xếp.
-3. **Bếp và kho nguyên liệu:** gửi order xuống bếp, xem phiếu, chế biến và xem tồn kho.
-4. **Thanh toán và khuyến mãi:** xem mã khuyến mãi và thanh toán bàn.
-5. **Báo cáo doanh thu:** xem doanh thu và danh sách món bán chạy.
-6. **Nhân viên và hệ thống:** xem danh sách nhân viên, lưu/khôi phục tồn kho và xem hướng dẫn sử dụng.
-
-Các thao tác chi tiết nằm trong menu con tương ứng. Cách nhóm này gom các chức năng phụ trợ (nhân viên, lưu/khôi phục và trợ giúp) vào một khu vực, không loại bỏ chức năng của chương trình.
-
-### Demo tự động
-`make demo` chạy cùng hệ thống menu số mà người dùng sử dụng. Các lựa chọn và dữ liệu nhập được đọc lần lượt từ `data/demo_script.txt`; file này chứa các lựa chọn menu con và thông tin đầu vào, không chứa lệnh nội bộ như `open`, `add`, `send` hay `pay`. Demo đi qua đủ 6 nhóm chức năng, trong đó nhóm 6 minh họa danh sách nhân viên và thao tác lưu/khôi phục dữ liệu. Sau mỗi thao tác không cần nhấn Enter để quay lại menu; demo đọc tuần tự các lựa chọn và dữ liệu đầu vào trong file kịch bản.
-
-Bên trong chương trình, `PosApp` chuyển lựa chọn menu thành yêu cầu cho `CommandRegistry` và các Service. Các lệnh nội bộ chỉ là chi tiết triển khai; người dùng cuối không cần học hoặc nhập chúng.
-
-## 4. Định dạng file CSV
-Dòng đầu là tiêu đề bắt buộc; dòng trống và dòng bắt đầu bằng `#` bị bỏ qua; **trường không được chứa dấu phẩy**.
-- `menu.csv`: `type,id,name,price,attr1,attr2,ingredients` (FOOD: attr1 = độ cay 0..3, attr2 = phút chế biến;
-  DRINK: attr1 = cỡ S/M/L; COMBO: price để trống, attr1 = % giảm 0..50, attr2 = mã món thành phần cách nhau `;`).
-- `tables.csv`: `id,seats` — `inventory.csv`: `name,quantity` — `promotions.csv`: `type,code,param1,param2,itemId`
-- `bills.csv`: `billId,orderId,tables,promo,discount,itemId,itemName,quantity,unitPrice` (một dòng cho mỗi món của hóa đơn). Cỡ đồ uống đã chọn được ghi cùng tên món trên hóa đơn.
-- `session_state.csv`: lưu mã tiếp theo, bàn/order chưa thanh toán và hàng đợi phiếu bếp để tiếp tục sau khi mở lại chương trình.
-
-## 5. Cấu trúc thư mục
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+.\build\Release\pos_app.exe
 ```
-include/  src/        mã nguồn (.h / .cpp), main.cpp
-data/                 dữ liệu mẫu + demo_script.txt
-tests/test_*.cpp      19 bộ test chia theo chức năng
-  test_utils.hpp/.cpp  hàm check() và dữ liệu dựng sẵn dùng chung cho test
-  tests/data/          CSV lỗi cố ý để kiểm tra dữ liệu biên/lỗi
-  tests/tmp/           nơi test ghi file tạm
-output/               nơi chương trình ghi kết quả
-```
+
+Nên chạy chương trình từ thư mục gốc `OOP_POS` để chương trình tìm thấy thư mục `data`.
+
+## Các lệnh Makefile
+
+| Lệnh | Chức năng |
+|---|---|
+| `make build` | Biên dịch chương trình và kiểm thử |
+| `make run` | Chạy chương trình tương tác |
+| `make demo` | Chạy kịch bản demo |
+| `make test` | Chạy bộ kiểm thử |
+| `make clean` | Xóa thư mục `build` |
+
+`make demo` tương đương `./build/pos_app --demo`. Demo dùng một đối tượng nhà hàng riêng, không ghi đè dữ liệu đang chạy; báo cáo trong demo chỉ tính các hóa đơn phát sinh từ chính kịch bản demo, không cộng lịch sử hóa đơn có sẵn.
+
+## Các chức năng chính
+
+1. **Bàn và gọi món:** xem bàn, mở bàn, gọi món, xem Order, gửi món xuống bếp, gộp và tách bàn, đóng bàn chưa gọi món. Khi tách, chuyển toàn bộ dòng món chưa gửi bếp đã chọn.
+2. **Thực đơn:** xem, tìm kiếm theo tên (không phân biệt hoa thường với chữ cái không dấu; chữ có dấu phải gõ đúng dạng như trong thực đơn, ví dụ `phở` tìm ra "Phở bò" nhưng `PHỞ` thì không) và sắp xếp theo giá. Danh sách món được đọc từ `menu.csv`; Combo có giá bán cố định theo gói, không tính bằng tổng giá món lẻ.
+3. **Bếp và kho:** xem hàng đợi FIFO, nấu món, xem tồn kho và nhập thêm nguyên liệu (chỉ nguyên liệu đã có trong kho). Chương trình kiểm tra tổng nhu cầu nguyên liệu của các Order đang mở trước khi nhận món.
+4. **Thanh toán:** xem hóa đơn tạm tính, chọn khuyến mãi và thanh toán tiền mặt.
+5. **Báo cáo:** xem tổng doanh thu trên lịch sử hóa đơn và món bán chạy.
+6. **Hệ thống:** xem lịch sử tương tác và chạy demo tự động.
+
+## Khuyến mãi
+
+- `NONE`: không giảm giá.
+- `GIAM10`: giảm 10% tổng hóa đơn.
+- `VIP20`: giảm 20% khi tổng tiền trước khuyến mãi lớn hơn 400.000 đồng.
+- `GIAM50K`: giảm 50.000 đồng khi tổng tiền từ 300.000 đồng.
+
+Đồ án chỉ hỗ trợ thanh toán tiền mặt, không có phí thanh toán.
+
+## Lưu và đọc dữ liệu
+
+Khi khởi động, chương trình đọc cấu hình bàn, thực đơn, tồn kho và lịch sử hóa đơn. Chương trình chỉ tự động lưu file bị thay đổi: nấu món hoặc nhập thêm nguyên liệu sẽ lưu `inventory.csv`; thanh toán sẽ lưu `bills.csv`. Các thao tác chỉ xem hàng đợi, xem kho hoặc xem hóa đơn tạm tính không ghi file.
+
+| File | Nội dung |
+|---|---|
+| `tables.csv` | Mã bàn và sức chứa ban đầu |
+| `menu.csv` | Danh sách món và công thức nguyên liệu |
+| `inventory.csv` | Số lượng nguyên liệu trong kho |
+| `bills.csv` | Lịch sử hóa đơn đã thanh toán |
+
+Order đang mở, trạng thái bàn trong phiên và hàng đợi bếp không được lưu để khôi phục sau khi tắt chương trình. Khi chạy lại, các bàn bắt đầu ở trạng thái trống; thực đơn, tồn kho và lịch sử hóa đơn vẫn được giữ.
+
+## Một số nội dung OOP được sử dụng
+
+| Nội dung | Ví dụ trong chương trình |
+|---|---|
+| Kế thừa, đa hình | `MenuItem` – `Food/Drink/Combo`; `DiscountPolicy` và các chính sách khuyến mãi |
+| Đóng gói | Thuộc tính quan trọng được quản lý qua phương thức của lớp |
+| Smart pointer, RAII | `std::unique_ptr`; stream tự đóng file |
+| Ngoại lệ | `OutOfIngredient`, `TableOccupied`, `InvalidInput`, `NotFound`, `FileError` |
+| STL | `vector`, `map`, `deque`, `sort`, `find_if`, `accumulate` |
+| Strategy | `DiscountPolicy` với các chính sách khuyến mãi |
+| Factory | `MenuItemFactory` và `PromoFactory` |
+| Observer | Restaurant thông báo cho Kitchen và ActivityLog |
+| Value type | Lớp `Money` |
+| I/O | Đọc thực đơn; lưu/đọc kho và hóa đơn bằng CSV |
+
+Bộ kiểm thử nằm trong `test/test_pos.cpp`; dữ liệu kiểm thử riêng nằm trong `test/fixtures`. Chạy bằng `make test` hoặc CTest.
+
+## Định dạng CSV
+
+Các file CSV dùng dấu chấm phẩy (`;`) để phân tách trường. Mã bàn và mã món có dạng một chữ cái theo loại, theo sau bởi đúng hai chữ số, ví dụ `T01`, `F01`, `D01`, `C01`.
+
+- `menu.csv`: `loại;mã;tên;giá;tham số;công thức`; Food và Combo dùng `-` ở cột tham số, Drink lưu cỡ S/M/L.
+- `inventory.csv`: `tên nguyên liệu;số lượng`.
+- `tables.csv`: `mã bàn;sức chứa ban đầu`.
+- `bills.csv` (mã hóa đơn đánh số liên tục B01, B02...; số tiền phải khớp các dòng món): `mã hóa đơn;mã bàn;khuyến mãi;tạm tính;giảm;tổng;danh sách món`.

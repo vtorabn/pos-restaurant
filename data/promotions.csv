@@ -1,7 +1,0 @@
-# Dữ liệu MẪU: mã khuyến mãi.
-# PERCENT : param1 = % giảm (1..100).   FIXED: param1 = số tiền giảm, param2 = mức chi tối thiểu.
-# BUYNGET1: param1 = N (mua N tặng 1), itemId = món áp dụng.
-type,code,param1,param2,itemId
-PERCENT,GIAM10,10,,
-FIXED,GIAM50K,50000,200000,
-BUYNGET1,MUA3TANG1,3,,F02

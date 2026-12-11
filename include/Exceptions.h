@@ -1,70 +1,17 @@
 #pragma once
-// Cây ngoại lệ của hệ thống POS (Bài 7). Ném theo giá trị, bắt theo const&.
 #include <stdexcept>
 #include <string>
 
-// Lớp gốc: bắt một chỗ là bắt được mọi lỗi nghiệp vụ của POS.
-class PosException : public std::runtime_error {
-public:
-    using std::runtime_error::runtime_error;   // kế thừa hàm tạo (Bài 5)
+// Cây ngoại lệ tự định nghĩa: mọi lỗi nghiệp vụ đều kế thừa PosException.
+struct PosException : std::runtime_error {
+    explicit PosException(const std::string& msg) : std::runtime_error{msg} {}
 };
-
-// Dữ liệu đầu vào sai: số không hợp lệ, giá trị ngoài miền, mã bị trùng, loại món lạ...
-class InvalidDataException : public PosException {
-public:
-    explicit InvalidDataException(const std::string& detail)
-        : PosException("Dữ liệu không hợp lệ: " + detail) {}
+struct OutOfIngredient : PosException {
+    explicit OutOfIngredient(const std::string& name) : PosException{"Hết nguyên liệu: " + name} {}
 };
-
-// Không tìm thấy món / bàn / lệnh / phiếu bếp theo mã.
-class NotFoundException : public PosException {
-public:
-    NotFoundException(const std::string& what, const std::string& id)
-        : PosException("Không tìm thấy " + what + ": " + id) {}
+struct TableOccupied : PosException {
+    explicit TableOccupied(const std::string& id) : PosException{"Bàn " + id + " đang có khách"} {}
 };
-
-// Thao tác trên order/bàn không hợp lệ (số lượng sai, trạng thái sai, thiếu điều kiện).
-class InvalidOrderException : public PosException {
-public:
-    explicit InvalidOrderException(const std::string& detail)
-        : PosException("Thao tác order không hợp lệ: " + detail) {}
-};
-
-// Mở bàn hoặc chuyển món sang bàn đang được sử dụng.
-class TableOccupiedException : public PosException {
-public:
-    explicit TableOccupiedException(const std::string& tableId)
-        : PosException("Bàn " + tableId + " đang được sử dụng") {}
-};
-
-// Thiếu nguyên liệu khi gửi bếp. Mang theo dữ liệu để nơi bắt lỗi dùng (giống OutOfStockException ở Bài 7).
-class OutOfIngredientException : public PosException {
-public:
-    OutOfIngredientException(const std::string& ingredient, int required, int available)
-        : PosException("Thiếu nguyên liệu '" + ingredient + "': cần " + std::to_string(required) +
-                       ", còn " + std::to_string(available)),
-          ingredient_(ingredient), required_(required), available_(available) {}
-
-    const std::string& ingredient() const { return ingredient_; }
-    int required() const { return required_; }
-    int available() const { return available_; }
-
-private:
-    std::string ingredient_;
-    int required_;
-    int available_;
-};
-
-// Mã/tham số khuyến mãi sai, hoặc khuyến mãi giảm quá tạm tính.
-class InvalidPromotionException : public PosException {
-public:
-    explicit InvalidPromotionException(const std::string& detail)
-        : PosException("Khuyến mãi không hợp lệ: " + detail) {}
-};
-
-// Lỗi đọc/ghi file. line == 0 nghĩa là lỗi không gắn với dòng cụ thể.
-class DataFileException : public PosException {
-public:
-    DataFileException(const std::string& path, int line, const std::string& detail)
-        : PosException(path + (line > 0 ? ":" + std::to_string(line) : std::string()) + ": " + detail) {}
-};
+struct InvalidInput : PosException { explicit InvalidInput(const std::string& m) : PosException{m} {} };
+struct NotFound : PosException { explicit NotFound(const std::string& m) : PosException{m} {} };
+struct FileError : PosException { explicit FileError(const std::string& m) : PosException{m} {} };

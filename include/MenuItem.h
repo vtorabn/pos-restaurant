@@ -1,96 +1,50 @@
 #pragma once
-// Cây lớp thực đơn: MenuItem (trừu tượng) -> Food / Drink / Combo (Bài 5, Bài 6).
+#include <map>
 #include <memory>
 #include <string>
-#include <vector>
-
 #include "Money.h"
 
-enum class ItemKind { Food, Drink, Combo };
-std::string toString(ItemKind kind);
-
-struct IngredientRequirement {
-    std::string name;   // khóa nguyên liệu, ví dụ "thit bo"
-    int quantity = 0;   // > 0
-};
-
-// Lớp cơ sở đa hình. Có hàm hủy ảo; cấm sao chép để tránh slicing (Bài 3, Bài 6).
+// Lớp cơ sở trừu tượng của thực đơn: Food / Drink / Combo.
 class MenuItem {
+    std::string id;
+    std::string name;
+    Money price;
+    std::map<std::string, int> recipe;  // nguyên liệu -> số lượng cho 1 phần
 public:
-    MenuItem(std::string id, std::string name);
+    MenuItem(const std::string& id, const std::string& name, Money price);
     virtual ~MenuItem() = default;
-    MenuItem(const MenuItem&) = delete;
-    MenuItem& operator=(const MenuItem&) = delete;
-
-    const std::string& id() const { return id_; }
-    const std::string& name() const { return name_; }
-
-    virtual ItemKind kind() const = 0;
-    virtual Money price() const = 0;                                    // giá bán hiện hành
-    virtual std::vector<IngredientRequirement> ingredients() const = 0;   // nguyên liệu cho 1 phần
-    virtual std::string describe() const = 0;
-
-private:
-    std::string id_;
-    std::string name_;
+    const std::string& getId() const { return id; }
+    const std::string& getName() const { return name; }
+    Money getPrice() const { return price; }
+    const std::map<std::string, int>& getRecipe() const { return recipe; }
+    void addIngredient(const std::string& ingredient, int qty);
+    virtual Money unitPrice() const { return price; }  // giá bán thực tế (đa hình)
+    virtual std::string detail() const = 0;             // mô tả hiển thị
 };
 
-// Kiểm tra danh sách nguyên liệu: tên không rỗng, số lượng > 0.
-void validateRecipe(const std::vector<IngredientRequirement>& recipe);
-
-class Food final : public MenuItem {
+class Food : public MenuItem {
 public:
-    Food(std::string id, std::string name, Money price, int spiceLevel, int prepMinutes,
-         std::vector<IngredientRequirement> recipe);
-    ItemKind kind() const override { return ItemKind::Food; }
-    Money price() const override { return price_; }
-    std::vector<IngredientRequirement> ingredients() const override { return recipe_; }
-    std::string describe() const override;
-    int spiceLevel() const { return spiceLevel_; }
-    int prepMinutes() const { return prepMinutes_; }
-
-private:
-    Money price_;
-    int spiceLevel_;   // 0..3
-    int prepMinutes_;  // 1..120
-    std::vector<IngredientRequirement> recipe_;
+    Food(const std::string& id, const std::string& n, Money p);
+    std::string detail() const override { return "Món ăn"; }
 };
 
-enum class DrinkSize { S, M, L };
-std::string toString(DrinkSize size);
-DrinkSize parseDrinkSize(const std::string& text);  // "S"|"M"|"L" (không phân biệt hoa/thường)
-Money sizeSurcharge(DrinkSize size);                // S:0, M:5.000, L:10.000 (quyết định thiết kế)
-
-class Drink final : public MenuItem {
+class Drink : public MenuItem {
+    char size;  // S giá gốc, M +5.000đ, L +10.000đ
 public:
-    Drink(std::string id, std::string name, Money basePrice, DrinkSize size,
-          std::vector<IngredientRequirement> recipe);
-    ItemKind kind() const override { return ItemKind::Drink; }
-    Money price() const override { return basePrice_ + sizeSurcharge(size_); }
-    std::vector<IngredientRequirement> ingredients() const override { return recipe_; }
-    std::string describe() const override;
-    DrinkSize size() const { return size_; }
-    Money basePrice() const { return basePrice_; }
-
-private:
-    Money basePrice_;
-    DrinkSize size_;
-    std::vector<IngredientRequirement> recipe_;
+    Drink(const std::string& id, const std::string& n, Money p, char size);
+    Money unitPrice() const override;
+    std::string detail() const override { return "Đồ uống, cỡ " + std::string(1, size); }
 };
 
-// Combo: tập hợp món thành phần (aggregation, KHÔNG sở hữu) kèm giảm giá 0..50%.
-// Thành phần phải sống lâu hơn Combo (Menu sở hữu tất cả món nên điều này được bảo đảm).
-class Combo final : public MenuItem {
+class Combo : public MenuItem {
 public:
-    Combo(std::string id, std::string name, std::vector<const MenuItem*> components, int discountPercent);
-    ItemKind kind() const override { return ItemKind::Combo; }
-    Money price() const override;
-    std::vector<IngredientRequirement> ingredients() const override;  // gom từ các thành phần
-    std::string describe() const override;
-    int discountPercent() const { return discountPercent_; }
-    const std::vector<const MenuItem*>& components() const { return components_; }
+    Combo(const std::string& id, const std::string& n, Money p);
+    std::string detail() const override { return "Combo - giá bán theo gói"; }
+};
 
-private:
-    std::vector<const MenuItem*> components_;
-    int discountPercent_;
+// Factory: nơi duy nhất biết các lớp món cụ thể (OCP: thêm loại mới chỉ sửa ở đây).
+class MenuItemFactory {
+public:
+    static std::unique_ptr<MenuItem> create(const std::string& type, const std::string& id, const std::string& name,
+                                            Money price, const std::string& param);
 };

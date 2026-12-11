@@ -1,126 +1,48 @@
 #include "MenuItem.h"
-
-#include <map>
-#include <numeric>
-#include <sstream>
-
 #include "Exceptions.h"
-#include "StringUtil.h"
+#include "Util.h"
 
-std::string toString(ItemKind kind) {
-    switch (kind) {
-        case ItemKind::Food: return "Food";
-        case ItemKind::Drink: return "Drink";
-        case ItemKind::Combo: return "Combo";
+static void checkPrice(Money p) {
+    if (p.value() <= 0 || p.value() > 1000000000) throw InvalidInput("Giá món phải từ 1 đến 1.000.000.000đ");
+}
+
+MenuItem::MenuItem(const std::string& id, const std::string& name, Money price) : id{id}, name{name}, price{price} {
+    checkText(id);
+    checkText(name);
+    checkPrice(price);
+}
+void MenuItem::addIngredient(const std::string& ingredient, int qty) {
+    checkText(ingredient);
+    if (qty <= 0 || qty > 1000000) throw InvalidInput("Số lượng nguyên liệu mỗi phần phải từ 1 đến 1.000.000");
+    recipe[ingredient] += qty;
+}
+
+Food::Food(const std::string& id, const std::string& n, Money p) : MenuItem{id, n, p} {
+    checkPrefix(id, 'F');
+}
+
+Drink::Drink(const std::string& id, const std::string& n, Money p, char size) : MenuItem{id, n, p}, size{size} {
+    checkPrefix(id, 'D');
+    if (size != 'S' && size != 'M' && size != 'L') throw InvalidInput("Cỡ đồ uống phải là S, M hoặc L");
+}
+Money Drink::unitPrice() const {
+    long long extra = (size == 'M') ? 5000 : (size == 'L') ? 10000 : 0;
+    return getPrice() + Money{extra};
+}
+
+Combo::Combo(const std::string& id, const std::string& n, Money p) : MenuItem{id, n, p} {
+    checkPrefix(id, 'C');
+}
+
+std::unique_ptr<MenuItem> MenuItemFactory::create(const std::string& type, const std::string& id, const std::string& name,
+                                                  Money price, const std::string& param) {
+    if ((type == "food" || type == "combo") && param != "-")
+        throw InvalidInput("Món ăn và Combo không có tham số phụ");
+    if (type == "food") return std::make_unique<Food>(id, name, price);
+    if (type == "drink") {
+        if (param.size() != 1) throw InvalidInput("Cỡ đồ uống phải là 1 ký tự S/M/L");
+        return std::make_unique<Drink>(id, name, price, param[0]);
     }
-    return "?";
-}
-
-MenuItem::MenuItem(std::string id, std::string name) : id_(std::move(id)), name_(std::move(name)) {
-    if (trim(id_).empty()) throw InvalidDataException("mã món rỗng");
-    if (trim(name_).empty()) throw InvalidDataException("tên món rỗng (mã " + id_ + ")");
-}
-
-void validateRecipe(const std::vector<IngredientRequirement>& recipe) {
-    for (const auto& req : recipe) {
-        if (trim(req.name).empty()) throw InvalidDataException("tên nguyên liệu rỗng");
-        if (req.quantity <= 0) throw InvalidDataException("số lượng nguyên liệu '" + req.name + "' phải > 0");
-    }
-}
-
-// ---- Food ----
-Food::Food(std::string id, std::string name, Money price, int spiceLevel, int prepMinutes,
-           std::vector<IngredientRequirement> recipe)
-    : MenuItem(std::move(id), std::move(name)),
-      price_(price), spiceLevel_(spiceLevel), prepMinutes_(prepMinutes), recipe_(std::move(recipe)) {
-    if (spiceLevel_ < 0 || spiceLevel_ > 3) throw InvalidDataException("độ cay phải trong [0,3]");
-    if (prepMinutes_ < 1 || prepMinutes_ > 120) throw InvalidDataException("thời gian chế biến phải trong [1,120] phút");
-    if (price_.vnd() == 0) throw InvalidDataException("giá món phải > 0 (mã " + this->id() + ")");
-    validateRecipe(recipe_);
-}
-
-std::string Food::describe() const {
-    std::ostringstream os;
-    os << "[Food ] " << id() << "  " << name() << "  " << price() << "  (cay " << spiceLevel_ << "/3, "
-       << prepMinutes_ << " phút)";
-    return os.str();
-}
-
-// ---- Drink ----
-std::string toString(DrinkSize size) {
-    switch (size) {
-        case DrinkSize::S: return "S";
-        case DrinkSize::M: return "M";
-        case DrinkSize::L: return "L";
-    }
-    return "?";
-}
-
-DrinkSize parseDrinkSize(const std::string& text) {
-    const std::string t = toLower(trim(text));
-    if (t == "s") return DrinkSize::S;
-    if (t == "m") return DrinkSize::M;
-    if (t == "l") return DrinkSize::L;
-    throw InvalidDataException("cỡ đồ uống phải là S, M hoặc L, nhận '" + text + "'");
-}
-
-Money sizeSurcharge(DrinkSize size) {
-    switch (size) {
-        case DrinkSize::S: return Money(0);
-        case DrinkSize::M: return Money(5000);
-        case DrinkSize::L: return Money(10000);
-    }
-    return Money(0);
-}
-
-Drink::Drink(std::string id, std::string name, Money basePrice, DrinkSize size,
-             std::vector<IngredientRequirement> recipe)
-    : MenuItem(std::move(id), std::move(name)), basePrice_(basePrice), size_(size), recipe_(std::move(recipe)) {
-    if (basePrice_.vnd() == 0) throw InvalidDataException("giá đồ uống phải > 0 (mã " + this->id() + ")");
-    validateRecipe(recipe_);
-}
-
-std::string Drink::describe() const {
-    std::ostringstream os;
-    os << "[Drink] " << id() << "  " << name() << "  " << price() << "  (cỡ " << toString(size_) << ")";
-    return os.str();
-}
-
-// ---- Combo ----
-Combo::Combo(std::string id, std::string name, std::vector<const MenuItem*> components, int discountPercent)
-    : MenuItem(std::move(id), std::move(name)),
-      components_(std::move(components)), discountPercent_(discountPercent) {
-    if (discountPercent_ < 0 || discountPercent_ > 50) throw InvalidDataException("giảm giá combo phải trong [0,50]%");
-    if (components_.empty()) throw InvalidDataException("combo '" + this->id() + "' phải có ít nhất một món");
-    for (const MenuItem* item : components_) {
-        if (item == nullptr) throw InvalidDataException("combo chứa con trỏ rỗng");
-        if (item->kind() == ItemKind::Combo) {
-            throw InvalidDataException("combo '" + this->id() + "' không được chứa combo khác ('" + item->id() + "')");
-        }
-    }
-}
-
-Money Combo::price() const {
-    // accumulate + lambda (Bài 9): cộng giá các thành phần, rồi trừ phần giảm giá
-    const Money sum = std::accumulate(components_.begin(), components_.end(), Money(),
-                                      [](Money acc, const MenuItem* item) { return acc + item->price(); });
-    return sum - sum.percentFloor(discountPercent_);
-}
-
-std::vector<IngredientRequirement> Combo::ingredients() const {
-    std::map<std::string, int> total;  // gộp nguyên liệu trùng tên; map giữ thứ tự ổn định
-    for (const MenuItem* item : components_) {
-        for (const auto& req : item->ingredients()) total[req.name] += req.quantity;
-    }
-    std::vector<IngredientRequirement> result;
-    for (const auto& [name, qty] : total) result.push_back({name, qty});
-    return result;
-}
-
-std::string Combo::describe() const {
-    std::ostringstream os;
-    os << "[Combo] " << id() << "  " << name() << "  " << price() << "  (giảm " << discountPercent_ << "%: ";
-    for (std::size_t i = 0; i < components_.size(); ++i) os << (i ? " + " : "") << components_[i]->id();
-    os << ")";
-    return os.str();
+    if (type == "combo") return std::make_unique<Combo>(id, name, price);
+    throw InvalidInput("Không có loại món: " + type);
 }

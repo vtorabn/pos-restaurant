@@ -1,18 +1,1 @@
 build/
-build-*/
-__pycache__/
-*.o
-*.d
-
-# file sinh ra khi chạy test / demo
-tests/tmp/*
-!tests/tmp/.gitkeep
-output/*
-!output/.gitkeep
-
-# Trạng thái phiên POS tạo khi chạy chương trình
-output/inventory_state.csv
-output/session_state.csv
-output/kitchen_log.txt
-output/bills.csv
-output/demo/

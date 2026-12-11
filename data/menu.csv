@@ -1,18 +1,9 @@
-# Dữ liệu MẪU (do nhóm/AI tạo cho demo, không phải thực đơn thật).
-# FOOD : attr1 = độ cay 0..3, attr2 = phút chế biến.   DRINK: attr1 = cỡ S/M/L (phụ phí M +5.000, L +10.000).
-# COMBO: price để trống, attr1 = % giảm 0..50, attr2 = mã các món thành phần ngăn cách bằng ';'.
-# ingredients = ten:so_luong;ten:so_luong (cho 1 phần).
-type,id,name,price,attr1,attr2,ingredients
-FOOD,F01,Phở bò tái,55000,0,8,banh pho:1;thit bo:1
-FOOD,F02,Bún chả,50000,1,10,bun:1;thit heo:1
-FOOD,F03,Cơm chiên hải sản,65000,1,12,com:1;hai san:1
-FOOD,F04,Gà nướng sả ớt,90000,3,20,ga:1
-FOOD,F05,Gỏi cuốn tôm thịt,40000,0,5,banh trang:2;tom:1
-FOOD,F06,Nem rán,45000,0,7,nem:4
-DRINK,D01,Trà đá,5000,S,,tra:1
-DRINK,D02,Cà phê sữa,25000,M,,ca phe:1;sua:1
-DRINK,D03,Nước cam ép,35000,L,,cam:2
-DRINK,D04,Bia Hà Nội,18000,S,,bia:1
-DRINK,D05,Sinh tố bơ,38000,M,,bo:1;sua:1
-COMBO,C01,Combo Phở & Cà phê,,10,F01;D02,
-COMBO,C02,Combo Gia đình,,15,F02;F03;D03;D03,
+food;F01;Phở bò;55000;-;bánh phở=1,thịt bò=1
+food;F02;Bún chả;50000;-;bún=1,thịt heo=1
+food;F03;Cơm rang dưa bò;60000;-;gạo=1,thịt bò=1
+food;F04;Gà rán;45000;-;thịt gà=2
+drink;D01;Trà đào;30000;M;trà=1,đào=1
+drink;D02;Cà phê sữa;25000;S;cà phê=1,sữa=1
+drink;D03;Nước cam;35000;L;cam=2
+combo;C01;Combo Phở và Trà đào;76500;-;bánh phở=1,thịt bò=1,trà=1,đào=1
+combo;C02;Combo Gà rán và Nước cam;68000;-;thịt gà=2,cam=2

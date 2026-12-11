@@ -1,42 +1,26 @@
-// Điểm vào chương trình console. Người dùng thao tác trực tiếp qua menu số.
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <string>
+#include "Ui.h"
 
-#include "Exceptions.h"
-#include "PosApp.h"
-
+// Cách dùng: pos_app            -> chạy menu tương tác
+//            pos_app --demo     -> chạy kịch bản mẫu (make demo)
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+    std::system("chcp 65001 > nul");  // hiển thị tiếng Việt UTF-8 trên console Windows
+#endif
+    std::string dir = "data";
+    bool demoMode = argc > 1 && std::string(argv[1]) == "--demo";
+    std::ifstream probe{dir + "/menu.csv"};
+    if (!probe) dir = "../data";  // chạy từ thư mục build
+    Restaurant restaurant;
     try {
-        PosConfig config;  // mặc định: đọc data/, ghi output/
-        const bool demoMode = argc == 2 && std::string(argv[1]) == "--demo";
-        if (demoMode) config.outDir = "output/demo";  // demo có dữ liệu riêng, không đụng hóa đơn thật
-
-        PosApp app(config, std::cout);
-        app.load();
-
-        // Chế độ demo tự động được gọi riêng bởi `make demo` hoặc `--demo`.
-        if (demoMode) {
-            std::ifstream script(config.dataDir + "/demo_script.txt");
-            if (!script) {
-                throw DataFileException(config.dataDir + "/demo_script.txt", 0,
-                                        "không mở được kịch bản demo menu số");
-            }
-            app.runMenu(script, true);
-            return 0;
-        }
-        if (argc > 1) {
-            std::cerr << "Cách dùng: ./build/pos_app [--demo]\n";
-            return 2;
-        }
-
-        // Khi chạy bình thường, mở thẳng menu chính gồm 6 nhóm chức năng.
-        app.runMenu(std::cin);
-    } catch (const PosException&) {
-        std::cerr << "Không thể khởi động POS. Vui lòng kiểm tra thư mục data/ và output/.\n";
-        return 1;
-    } catch (const std::exception&) {
-        std::cerr << "Đã xảy ra lỗi khi khởi động chương trình. Vui lòng kiểm tra cấu hình.\n";
+        restaurant.loadAll(dir);
+        Ui ui{restaurant, dir};
+        if (demoMode) ui.demo();
+        else ui.run();
+    } catch (const PosException& e) {
+        std::cerr << "Lỗi: " << e.what() << "\n";
         return 1;
     }
     return 0;

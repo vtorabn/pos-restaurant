@@ -1,61 +1,57 @@
 #include "Menu.h"
-
 #include <algorithm>
-
+#include <cctype>
 #include "Exceptions.h"
-#include "StringUtil.h"
+#include "Util.h"
 
-const MenuItem& Menu::add(std::unique_ptr<MenuItem> item) {
-    if (!item) throw InvalidDataException("không thể thêm món rỗng vào thực đơn");
-    if (index_.contains(item->id())) throw InvalidDataException("trùng mã món: " + item->id());
-    const MenuItem* raw = item.get();
-    items_.push_back(std::move(item));
-    index_[raw->id()] = raw;
-    return *raw;
+static std::string lower(std::string s) {  // chỉ đổi chữ cái ASCII, byte tiếng Việt giữ nguyên
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
 }
 
 const MenuItem* Menu::find(const std::string& id) const {
-    const auto it = index_.find(id);
-    if (it == index_.end()) return nullptr;
-    return it->second;
+    auto it = std::find_if(items.begin(), items.end(), [id](const auto& p) { return p->getId() == id; });
+    return it == items.end() ? nullptr : it->get();
 }
 
 const MenuItem& Menu::get(const std::string& id) const {
-    const MenuItem* item = find(id);
-    if (item == nullptr) throw NotFoundException("món", id);
-    return *item;
+    const MenuItem* p = find(id);
+    if (!p) throw NotFound("Không có món mã " + id);
+    return *p;
 }
 
-std::vector<const MenuItem*> Menu::searchByName(const std::string& text) const {
-    return collectIf([&](const MenuItem& item) { return containsIgnoreCase(item.name(), text); });
+std::vector<const MenuItem*> Menu::list() const {
+    std::vector<const MenuItem*> v;
+    for (const auto& it : items) v.push_back(it.get());
+    return v;
 }
 
-std::vector<const MenuItem*> Menu::filterByKind(ItemKind kind) const {
-    return collectIf([kind](const MenuItem& item) { return item.kind() == kind; });
+std::vector<const MenuItem*> Menu::search(const std::string& keyword) const {
+    std::vector<const MenuItem*> v;
+    for (const auto& it : items)
+        if (lower(it->getName()).find(lower(keyword)) != std::string::npos) v.push_back(it.get());
+    return v;
 }
 
-std::vector<const MenuItem*> Menu::filterByPriceRange(Money low, Money high) const {
-    if (low > high) throw InvalidDataException("khoảng giá: cận dưới lớn hơn cận trên");
-    return collectIf([&](const MenuItem& item) {
-        const Money p = item.price();
-        return p >= low && p <= high;
-    });
+std::vector<const MenuItem*> Menu::sortedByPrice() const {
+    std::vector<const MenuItem*> v = list();
+    std::sort(v.begin(), v.end(), [](const MenuItem* a, const MenuItem* b) { return a->unitPrice() < b->unitPrice(); });
+    return v;
 }
 
-std::vector<const MenuItem*> Menu::sortedByPrice(bool ascending) const {
-    auto result = collectIf([](const MenuItem&) { return true; });  // lấy tất cả
-    std::sort(result.begin(), result.end(), [ascending](const MenuItem* a, const MenuItem* b) {
-        if (a->price() != b->price()) return ascending ? a->price() < b->price() : a->price() > b->price();
-        return a->id() < b->id();  // cùng giá: theo mã để thứ tự luôn xác định
-    });
-    return result;
-}
-
-std::vector<const MenuItem*> Menu::sortedByName() const {
-    auto result = collectIf([](const MenuItem&) { return true; });
-    std::sort(result.begin(), result.end(), [](const MenuItem* a, const MenuItem* b) {
-        if (a->name() != b->name()) return a->name() < b->name();
-        return a->id() < b->id();
-    });
-    return result;
+void Menu::load(const std::string& path) {
+    std::vector<std::unique_ptr<MenuItem>> loaded;
+    for (const auto& f : readCsv(path, 6)) {
+        auto item = MenuItemFactory::create(f[0], f[1], f[2], Money{parseNumber<long long>(f[3])}, f[4]);
+        if (f[5] != "-")
+            for (const auto& kv : split(f[5], ',')) {
+                Row p = split(kv, '=');
+                if (p.size() != 2) throw FileError("Công thức sai định dạng: " + kv);
+                item->addIngredient(p[0], parseNumber<int>(p[1]));
+            }
+        for (const auto& old : loaded)
+            if (old->getId() == item->getId()) throw FileError("Mã món bị trùng: " + item->getId());
+        loaded.push_back(std::move(item));
+    }
+    items.swap(loaded);
 }

@@ -1,32 +1,27 @@
 #pragma once
-// Money: value type tiền VND, lưu bằng số nguyên (không dùng số thực để tránh sai số) - Bài 4.
-// Bất biến: giá trị luôn >= 0. Phép trừ ra số âm bị từ chối (std::invalid_argument).
-// Quy tắc làm tròn: phần trăm luôn làm tròn XUỐNG tới 1 VND (percentFloor).
 #include <iostream>
 #include <string>
 
+// Value type: số tiền (đồng). Nạp chồng toán tử để code đọc như toán học.
 class Money {
+    long long amount;
 public:
-    Money() = default;
-    explicit Money(long long vnd);        // vnd < 0 -> std::invalid_argument
-
-    long long vnd() const { return vnd_; }
-    Money percentFloor(int percent) const;  // floor(vnd * percent / 100), 0 <= percent <= 100
-
-    Money& operator+=(const Money& rhs);
-    Money& operator-=(const Money& rhs);    // kết quả âm -> std::invalid_argument
-    friend Money operator+(Money a, const Money& b) { a += b; return a; }
-    friend Money operator-(Money a, const Money& b) { a -= b; return a; }
-    friend Money operator*(const Money& a, int factor);
-    friend Money operator*(int factor, const Money& a) { return a * factor; }
-
-    bool operator==(const Money&) const = default;
-    auto operator<=>(const Money&) const = default;  // sinh ra <, <=, >, >=
-
-    std::string toString() const;           // "55.000 VND"
-
-private:
-    long long vnd_ = 0;
+    explicit Money(long long a = 0) : amount{a} {}
+    long long value() const { return amount; }
+    Money operator+(const Money& o) const { return Money{amount + o.amount}; }
+    Money operator-(const Money& o) const { return Money{amount - o.amount}; }
+    bool operator==(const Money& o) const { return amount == o.amount; }
+    bool operator<(const Money& o) const { return amount < o.amount; }
+    bool operator>(const Money& o) const { return amount > o.amount; }
+    bool operator>=(const Money& o) const { return amount >= o.amount; }
+    friend Money operator*(int k, const Money& m) { return Money{k * m.amount}; }
+    std::string str() const {  // 1234567 -> "1.234.567đ"
+        std::string digits = std::to_string(amount < 0 ? -amount : amount), out;
+        for (std::size_t i = 0; i < digits.size(); ++i) {
+            if (i > 0 && (digits.size() - i) % 3 == 0) out += '.';
+            out += digits[i];
+        }
+        return (amount < 0 ? "-" : "") + out + "đ";
+    }
+    friend std::ostream& operator<<(std::ostream& os, const Money& m) { return os << m.str(); }
 };
-
-std::ostream& operator<<(std::ostream& os, const Money& money);

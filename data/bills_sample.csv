@@ -1,7 +1,0 @@
-# Dữ liệu MẪU để thử báo cáo: 2 hóa đơn, tính tay được.
-# B0001: F01 x2 (110.000) + D01 x2 (10.000) = 120.000, không khuyến mãi -> tổng 120.000
-# B0002: F02 x4 (200.000), GIAM10 giảm 20.000 -> tổng 180.000
-billId,orderId,tables,promo,discount,itemId,itemName,quantity,unitPrice
-B0001,O0001,T01,,0,F01,Phở bò tái,2,55000
-B0001,O0001,T01,,0,D01,Trà đá,2,5000
-B0002,O0002,T03;T04,GIAM10,20000,F02,Bún chả,4,50000
